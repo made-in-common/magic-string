@@ -1507,15 +1507,35 @@ export class MagicString {
     if (!this._hasEdited)
       return false
     const chunkIndex = this.chunkIndex!
+    // An overwrite spanning several chunks stores its replacement on the first
+    // and empties the rest. One of those emptied chunks still stands for that
+    // replacement (rather than removed text) only while the first chunk still
+    // holds non-empty content whose range reaches past it
+    const isEmptiedTail = (c: Chunk): boolean => {
+      if (c.contentLength !== 0 || c.replacedFrom < 0)
+        return false
+      const starter = chunkIndex.getByStart(c.replacedFrom)!
+      return starter.contentLength !== 0 && starter.replacesUntil >= c.end
+    }
     // Chunks tile `original`, so only those overlapping [start, end) matter.
-    const atBoundary = chunkIndex.getByStart(start)
-    if (atBoundary && start === end) {
-      // An empty range at a chunk boundary overlaps neither chunk, but it lies
-      // inside removed content when the characters on both sides are removed,
-      // just as it does when no split separates them. An empty original is a
-      // single empty chunk on both sides of 0, and nothing in it was removed
-      const previous = chunkIndex.getByEnd(start)
-      return !!previous && previous !== atBoundary && previous.contentLength === 0 && atBoundary.contentLength === 0
+    if (start === end) {
+      const atBoundary = chunkIndex.getByStart(start)
+      if (atBoundary) {
+        // An empty range at a chunk boundary overlaps neither chunk, but it lies
+        // inside removed content when the characters on both sides are removed,
+        // just as it does when no split separates them. An empty original is a
+        // single empty chunk on both sides of 0, and nothing in it was removed
+        const previous = chunkIndex.getByEnd(start)
+        if (
+          previous
+          && previous !== atBoundary
+          && previous.contentLength === 0
+          && atBoundary.contentLength === 0
+          && !isEmptiedTail(previous)
+        ) {
+          return true
+        }
+      }
     }
     let chunk = chunkIndex.findContaining(start)
     while (chunk && chunk.start < end) {
@@ -1537,13 +1557,18 @@ export class MagicString {
       // edited since and its replacement no longer reaches this far
       if (
         chunk.contentLength === 0
-        && (chunk.replacedFrom < start || chunkIndex.getByStart(chunk.replacedFrom)!.replacesUntil < chunk.end)
+        && (chunk.replacedFrom < start || !isEmptiedTail(chunk))
       ) {
         return true
       }
       chunk = chunkIndex.getByStart(chunk.end)
     }
-    return false
+    // A match can also end inside a multi-chunk overwrite - strictly inside an
+    // emptied tail chunk or on the boundary before one (including an empty
+    // match at that boundary). In every case `end` lands inside an emptied
+    // chunk whose replacement started earlier and still reaches it
+    const after = chunkIndex.findContaining(end)
+    return !!after && isEmptiedTail(after)
   }
 
   /** @internal */
