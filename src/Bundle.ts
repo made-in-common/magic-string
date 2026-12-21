@@ -454,7 +454,7 @@ export class Bundle {
     })
 
     if (this.intro) {
-      this.intro = this.intro.replace(/^[^\r\n]/gm, match => indentStr + match)
+      this.intro = this.intro.replace(/^[^\n\r\u2028\u2029]/gm, match => indentStr + match)
     }
 
     return this

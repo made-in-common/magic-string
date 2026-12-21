@@ -29,8 +29,7 @@ export function guessIndent(code: string): string | null {
     let next: number
     if (terminatorRx) {
       terminatorRx.lastIndex = start
-      const match = terminatorRx.exec(code)
-      next = match ? match.index : -1
+      next = terminatorRx.exec(code)?.index ?? -1
     }
     else {
       next = code.indexOf('\n', start)

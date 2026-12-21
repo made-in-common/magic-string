@@ -138,6 +138,14 @@ describe('bundle', () => {
       assert.equal(b.toString(), '  a\r\n\r\n  b\n  x')
     })
 
+    it('should not indent blank lines separated by LS or PS in the intro', () => {
+      const b = new Bundle({ intro: 'a\u2028\u2028b\u2029' })
+      b.addSource(new MagicString('x'))
+
+      b.indent('  ')
+      assert.equal(b.toString(), '  a\u2028\u2028  b\u2029  x')
+    })
+
     it('indents a source after an intro, separator or source ending in a carriage return', () => {
       const intro = new Bundle({ intro: 'a\r' })
       intro.addSource(new MagicString('x'))

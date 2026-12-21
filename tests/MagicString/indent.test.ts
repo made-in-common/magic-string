@@ -216,10 +216,16 @@ describe('magicString', () => {
     })
 
     it('should indent the same whether or not the content was edited', () => {
-      const unedited = new MagicString('abc\rdef')
-      const edited = new MagicString('abc\rdef').update(0, 7, 'abc\rdef')
+      for (const terminator of ['\r', '\u2028', '\u2029']) {
+        const text = `abc${terminator}${terminator}def`
+        const unedited = new MagicString(text)
+        const edited = new MagicString(text).update(0, text.length, text)
 
-      assert.equal(unedited.indent().toString(), edited.indent().toString())
+        assert.equal(unedited.indent().toString(), edited.indent().toString())
+      }
+
+      const split = new MagicString('ab').update(0, 1, 'x\r').update(1, 2, '\u2028y')
+      assert.equal(split.indent('>').toString(), '>x\r\u2028>y')
     })
 
     it('should indent content after an intro ending in a carriage return', () => {

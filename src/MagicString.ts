@@ -141,7 +141,7 @@ function expandReplacement(
 }
 
 // `^` in `INDENT_PATTERN` matches after each of the `LINE_BREAK` characters
-const INDENT_PATTERN = /^[^\r\n]/gm
+const INDENT_PATTERN = /^[^\n\r\u2028\u2029]/gm
 const LINE_BREAK = /[\n\r\u2028\u2029]/
 
 // ES spec AdvanceStringIndex: steps over a surrogate pair for unicode-aware regexps
@@ -584,8 +584,7 @@ export class MagicString {
             let nextLine: number
             if (terminatorRx) {
               terminatorRx.lastIndex = charIndex
-              const match = terminatorRx.exec(original)
-              nextLine = match ? match.index : -1
+              nextLine = terminatorRx.exec(original)?.index ?? -1
             }
             else {
               nextLine = original.indexOf(n, charIndex)
