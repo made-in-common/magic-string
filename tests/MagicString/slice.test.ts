@@ -339,5 +339,40 @@ describe('magicString', () => {
       withOffset.move(1, 3, -1)
       assert.equal(withOffset.slice(1, 1), '')
     })
+
+    it('returns an empty string when end precedes start within the same edited chunk after a move', () => {
+      const s = new MagicString('abcdefghij')
+      s.overwrite(2, 5, 'X').move(6, 8, 0)
+      assert.equal(s.toString(), 'ghabXfij')
+      assert.equal(s.slice(4, 3), '')
+      assert.throws(() => s.slice(3, 4), /slice start anchor/)
+
+      const atStart = new MagicString('abcdefghij')
+      atStart.overwrite(0, 5, 'X').move(6, 8, 0)
+      assert.equal(atStart.toString(), 'ghXfij')
+      assert.equal(atStart.slice(3, 0), '')
+      assert.equal(atStart.slice(3, 2), '')
+      assert.throws(() => atStart.slice(3, 4), /slice start anchor/)
+
+      const movedEdited = new MagicString('abcdef')
+      movedEdited.move(2, 6, 0).overwrite(2, 6, 'X')
+      assert.equal(movedEdited.toString(), 'Xab')
+      assert.equal(movedEdited.slice(4, 3), '')
+      assert.throws(() => movedEdited.slice(3, 4), /slice start anchor/)
+      // index 0 is now after the moved edited chunk, so [4, 0) spans forward
+      assert.throws(() => movedEdited.slice(4, 0), /slice start anchor/)
+
+      const wrappedBoundary = new MagicString('abcdef')
+      wrappedBoundary.overwrite(3, 6, 'X').move(0, 3, 6)
+      assert.equal(wrappedBoundary.toString(), 'Xabc')
+      // [0, 3) was moved after [3, 6), so end = 3 now follows start = 4
+      assert.throws(() => wrappedBoundary.slice(4, 3), /slice start anchor/)
+
+      const withOffset = new MagicString('abcdef', { offset: 1 })
+      withOffset.overwrite(-1, 3, 'X').move(3, 5, -1)
+      assert.equal(withOffset.toString(), 'efX')
+      assert.equal(withOffset.slice(2, 1), '')
+      assert.equal(withOffset.slice(2, -1), '')
+    })
   })
 })
