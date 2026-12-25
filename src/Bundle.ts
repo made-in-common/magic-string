@@ -71,6 +71,8 @@ export class Bundle {
   /** @internal */
   declare uniqueSourceIndexByFilename: Map<string, number>
   declare indentExclusionRanges: ExclusionRange | ExclusionRange[] | undefined
+  private readonly sourceContents = new WeakSet<MagicString>()
+  private hasSharedSourceContent = false
 
   constructor(options: BundleOptions = {}) {
     this.intro = options.intro || ''
@@ -132,6 +134,11 @@ export class Bundle {
         )
       }
     }
+
+    if (this.sourceContents.has(content))
+      this.hasSharedSourceContent = true
+    else
+      this.sourceContents.add(content)
 
     this.sources.push(record)
     return this
@@ -396,6 +403,25 @@ export class Bundle {
     }
   }
 
+  private separateSharedSources(): void {
+    if (!this.hasSharedSourceContent)
+      return
+
+    // Keep the first occurrence attached to the caller's object. Give later
+    // occurrences independent content before editing any of them.
+    const seen = new Set<MagicString>()
+    for (const source of this.sources) {
+      if (seen.has(source.content)) {
+        source.content = source.content.clone()
+        this.sourceContents.add(source.content)
+      }
+      else {
+        seen.add(source.content)
+      }
+    }
+    this.hasSharedSourceContent = false
+  }
+
   /**
    * Returns the most common indent string among the sources, falling back to a tab.
    */
@@ -427,6 +453,8 @@ export class Bundle {
 
     if (indentStr === '')
       return this // noop
+
+    this.separateSharedSources()
 
     // every ECMAScript line terminator ends a line, not only `\n`
     let trailingNewline = !this.intro || /[\n\r\u2028\u2029]$/.test(this.intro)
@@ -534,6 +562,7 @@ export class Bundle {
     this.intro = this.intro.replace(rx, '')
 
     if (!this.intro) {
+      this.separateSharedSources()
       for (let i = 0; i < this.sources.length; i += 1) {
         const source = this.sources[i]
 
@@ -560,6 +589,7 @@ export class Bundle {
    */
   trimEnd(charType?: string): this {
     const rx = new RegExp(`(?:${charType || '\\s'})+$`)
+    this.separateSharedSources()
 
     for (let i = this.sources.length - 1; i >= 0; i -= 1) {
       const source = this.sources[i]
