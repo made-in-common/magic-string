@@ -351,6 +351,33 @@ describe('bundle', () => {
       }
     })
 
+    it('leaves code in a source separator unmapped between named sources', () => {
+      const b = new Bundle()
+        .addSource(new MagicString('a()', { filename: 'a.js' }))
+        .addSource({
+          separator: ';init();',
+          content: new MagicString('b()', { filename: 'b.js' }),
+        })
+
+      assert.equal(b.toString(), 'a();init();b()')
+      const hiresModes = [
+        false,
+        true,
+        'boundary',
+        'experimental-range',
+      ] as const
+
+      for (const hires of hiresModes) {
+        const map = b.generateMap({ hires })
+        assert.equal(map.mappings, encode(b.generateDecodedMap({ hires }).mappings))
+        const smc = new SourceMapConsumer(map as unknown as RawSourceMap)
+        assert.equal(smc.originalPositionFor({ line: 1, column: 2 }).source, 'a.js')
+        assert.equal(smc.originalPositionFor({ line: 1, column: 3 }).source, null)
+        assert.equal(smc.originalPositionFor({ line: 1, column: 10 }).source, null)
+        assert.equal(smc.originalPositionFor({ line: 1, column: 11 }).source, 'b.js')
+      }
+    })
+
     it('uses one unmapped segment per gap and none for empty sources or line breaks', () => {
       const b = new Bundle({ separator: '' })
         .addSource(new MagicString('a', { filename: 'a.js' }))
@@ -432,18 +459,19 @@ describe('bundle', () => {
         [
           [0, 0, 0, 0],
           [2, 0, 0, 2],
+          [3],
           [6, 1, 0, 0],
           [8, 1, 0, 2],
         ],
       ])
 
       assert.deepEqual(decoded.rangeMappings, [
-        [0, 2],
+        [0, 3],
       ])
 
       const map = b.generateMap({ hires: 'experimental-range' })
-      assert.equal(map.mappings, 'AAAA,EAAE,ICAF,EAAE')
-      assert.equal(map.rangeMappings, 'AC')
+      assert.equal(map.mappings, 'AAAA,EAAE,C,GCAF,EAAE')
+      assert.equal(map.rangeMappings, 'AD')
     })
 
     it('starts a range after leading newlines in a bundled source', () => {
