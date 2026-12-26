@@ -345,8 +345,8 @@ export class Bundle {
 
     this.sources.forEach((source, i) => {
       if (i > 0) {
-        // mirrors toString(): a source can override the bundle separator
-        mappings.advance(source.separator)
+        // The separator belongs to neither source, so end any mapping on this line.
+        mappings.advance(source.separator, true)
       }
 
       // addSource() registers every truthy filename in uniqueSourceIndexByFilename
