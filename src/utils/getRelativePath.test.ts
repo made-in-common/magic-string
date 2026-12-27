@@ -9,6 +9,12 @@ describe('getRelativePath', () => {
     assert.equal(getRelativePath('dist/out.js', 'https/input.js'), '../https/input.js')
   })
 
+  it('distinguishes file URLs from local paths', () => {
+    const source = 'FILE:///C:/src/input.js'
+    assert.equal(getRelativePath('dist/out.js', source), source)
+    assert.equal(getRelativePath('dist/out.js', 'file/input.js'), '../file/input.js')
+  })
+
   it('returns the sibling filename when in the same directory', () => {
     assert.equal(getRelativePath('src/foo.js', 'src/bar.js'), 'bar.js')
   })

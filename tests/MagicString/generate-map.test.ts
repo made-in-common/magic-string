@@ -6,6 +6,15 @@ import { IntegrityCheckingMagicString as MagicString } from '../__utils/Integrit
 
 describe('magicString', () => {
   describe('generateMap', () => {
+    it('preserves a file URL when the output is in a subdirectory', () => {
+      const s = new MagicString('run();')
+      const source = 'file:///project/src/my%20module.js'
+      const options = { file: 'dist/out.js', source }
+
+      assert.deepEqual(s.generateMap(options).sources, [source])
+      assert.deepEqual(s.generateDecodedMap(options).sources, [source])
+    })
+
     it('should generate a sourcemap', () => {
       const s = new MagicString('abcdefghijkl').remove(3, 9)
 
