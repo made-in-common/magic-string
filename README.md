@@ -329,7 +329,7 @@ bundle.addSource({
 bundle.addSource({
   filename: 'some-3rdparty-library.js',
   content: new MagicString('function myLib(){}'),
-  ignoreList: false, // <--
+  ignoreList: true, // <--
 })
 
 // Advanced: a source can include an `indentExclusionRanges` property
@@ -337,14 +337,15 @@ bundle.addSource({
 // - see documentation above
 
 bundle
-  .indent() // optionally, pass an indent string, otherwise it will be guessed
+  .indent('  ') // optionally, pass an indent string, otherwise it will be guessed
   .prepend('(function () {\n')
-  .append('}());')
+  .append('\n}());')
 
 bundle.toString()
 // (function () {
 //   var answer = 42;
-//   console.log( answer );
+//   console.log( answer )
+//   function myLib(){}
 // }());
 
 // options are as per `s.generateMap()` above
