@@ -25,7 +25,7 @@ describe('chunk', () => {
       const chunk = new Chunk(0, 3, 'abc')
       chunk.outro = ' x '
 
-      const result = chunk.trimEnd(/\s+$/)
+      const result = chunk.trimEnd(str => str.trimEnd())
 
       assert.equal(result, true)
       assert.equal(chunk.outro, ' x')

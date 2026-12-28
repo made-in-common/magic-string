@@ -199,5 +199,21 @@ describe('bundle', () => {
       b.trim('x|y')
       assert.equal(b.toString(), 'a')
     })
+
+    it('should stay linear on a long run of whitespace in a separator', () => {
+      const run = ' '.repeat(100_000)
+      const b = new Bundle()
+
+      b.addSource({
+        content: new MagicString('a'),
+      })
+      b.addSource({
+        content: new MagicString(''),
+        separator: `${run}b `,
+      })
+
+      b.trimEnd()
+      assert.equal(b.toString(), `a${run}b`)
+    })
   })
 })

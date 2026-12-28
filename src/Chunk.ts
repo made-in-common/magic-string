@@ -194,13 +194,13 @@ export class Chunk {
     return this.intro + content + this.outro
   }
 
-  trimEnd(rx: RegExp): boolean | undefined {
-    this.outro = this.outro.replace(rx, '')
+  trimEnd(trim: (str: string) => string): boolean | undefined {
+    this.outro = trim(this.outro)
     if (this.outro.length)
       return true
 
     const content = this.content
-    const trimmed = content.replace(rx, '')
+    const trimmed = trim(content)
 
     if (trimmed.length) {
       if (trimmed !== content) {
@@ -218,7 +218,7 @@ export class Chunk {
     else {
       this.edit('', undefined, true)
 
-      this.intro = this.intro.replace(rx, '')
+      this.intro = trim(this.intro)
       if (this.intro.length)
         return true
     }

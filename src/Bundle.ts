@@ -5,6 +5,7 @@ import { cloneExclusionRanges, MagicString } from './MagicString.ts'
 import { MagicStringError } from './MagicStringError.ts'
 import { SourceMap } from './SourceMap.ts'
 import { ChunkIndex } from './utils/ChunkIndex.ts'
+import { createTrimEnd, LINE_BREAK_CHAR_TYPE } from './utils/createTrimEnd.ts'
 import { getRelativePath } from './utils/getRelativePath.ts'
 import { isObject } from './utils/isObject.ts'
 import { Mappings } from './utils/Mappings.ts'
@@ -516,7 +517,7 @@ export class Bundle {
    * Removes empty lines from the start and end.
    */
   trimLines(): this {
-    return this.trim('[\\r\\n\\u2028\\u2029]')
+    return this.trim(LINE_BREAK_CHAR_TYPE)
   }
 
   /**
@@ -559,7 +560,7 @@ export class Bundle {
    * Trims content matching `charType` (defaults to `\s`, i.e. whitespace) from the end.
    */
   trimEnd(charType?: string): this {
-    const rx = new RegExp(`(?:${charType || '\\s'})+$`)
+    const trim = createTrimEnd(charType)
 
     for (let i = this.sources.length - 1; i >= 0; i -= 1) {
       const source = this.sources[i]
@@ -570,7 +571,7 @@ export class Bundle {
 
       if (i > 0) {
         // mirrors toString(): every source but the first is preceded by a separator
-        source.separator = source.separator.replace(rx, '')
+        source.separator = trim(source.separator)
 
         if (source.separator) {
           return this
@@ -578,7 +579,7 @@ export class Bundle {
       }
     }
 
-    this.intro = this.intro.replace(rx, '')
+    this.intro = trim(this.intro)
 
     return this
   }

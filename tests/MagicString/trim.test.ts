@@ -165,6 +165,13 @@ describe('magicString', () => {
       assert.equal(new MagicString('ababx').trimStart('ab').toString(), 'x')
       assert.equal(new MagicString('xabab').trimEnd('ab').toString(), 'x')
     })
+
+    // quadratic trimming takes over 10 seconds here, well past the test timeout
+    it('should stay linear on a long run of whitespace before the end', () => {
+      const run = ' '.repeat(100_000)
+
+      assert.equal(new MagicString(`a${run}b `).trimEnd().toString(), `a${run}b`)
+    })
   })
 
   describe('trimLines', () => {
@@ -180,6 +187,12 @@ describe('magicString', () => {
 
       s.trimLines()
       assert.equal(s.toString(), ' a\u2029b\u2028c ')
+    })
+
+    it('should stay linear on a long run of line breaks before the end', () => {
+      const run = '\n'.repeat(100_000)
+
+      assert.equal(new MagicString(`a${run}b\n`).trimLines().toString(), `a${run}b`)
     })
   })
 })

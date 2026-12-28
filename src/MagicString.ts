@@ -4,6 +4,7 @@ import { Chunk } from './Chunk.ts'
 import { MagicStringError } from './MagicStringError.ts'
 import { SourceMap } from './SourceMap.ts'
 import { ChunkIndex } from './utils/ChunkIndex.ts'
+import { createTrimEnd, LINE_BREAK_CHAR_TYPE } from './utils/createTrimEnd.ts'
 import { getLineOffsets, getLocator } from './utils/getLocator.ts'
 import { getRelativePath } from './utils/getRelativePath.ts'
 import { guessIndent } from './utils/guessIndent.ts'
@@ -1407,7 +1408,7 @@ export class MagicString {
    * Removes empty lines from the start and end.
    */
   trimLines(): this {
-    return this.trim('[\\r\\n\\u2028\\u2029]')
+    return this.trim(LINE_BREAK_CHAR_TYPE)
   }
 
   /**
@@ -1419,9 +1420,9 @@ export class MagicString {
 
   /** @internal */
   trimEndAborted(charType?: string): boolean {
-    const rx = new RegExp(`(?:${charType || '\\s'})+$`)
+    const trim = createTrimEnd(charType)
 
-    this.outro = this.outro.replace(rx, '')
+    this.outro = trim(this.outro)
     if (this.outro.length)
       return true
 
@@ -1430,7 +1431,7 @@ export class MagicString {
 
     do {
       const end = chunk.end
-      const aborted = chunk.trimEnd(rx)
+      const aborted = chunk.trimEnd(trim)
 
       // if chunk was trimmed, we have a new lastChunk
       if (chunk.end !== end) {
@@ -1453,7 +1454,7 @@ export class MagicString {
 
     // like Chunk#trimEnd, carry on into the intro once everything after it has
     // been trimmed away, since the intro is then the end of the string
-    this.intro = this.intro.replace(rx, '')
+    this.intro = trim(this.intro)
     return this.intro.length > 0
   }
 
