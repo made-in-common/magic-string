@@ -13,6 +13,15 @@ import { MappingsEncoder } from './utils/MappingsEncoder.ts'
 const hasOwnProp = Object.prototype.hasOwnProperty
 const EMPTY_NAME_INDEX = new Map<string, number>()
 
+function isSharedSource(sources: BundleSource[], index: number): boolean {
+  const content = sources[index].content
+  for (let i = 0; i < sources.length; i += 1) {
+    if (i !== index && sources[i].content === content)
+      return true
+  }
+  return false
+}
+
 export interface BundleOptions {
   intro?: string
   separator?: string
@@ -428,6 +437,18 @@ export class Bundle {
     if (indentStr === '')
       return this // noop
 
+    // Give repeated MagicString occurrences independent content before mutating
+    // any of them so each position is indented once with its own line context.
+    if (this.sources.length > 1) {
+      const seen = new Set<MagicString>()
+      for (const source of this.sources) {
+        if (seen.has(source.content))
+          source.content = source.content.clone()
+        else
+          seen.add(source.content)
+      }
+    }
+
     // every ECMAScript line terminator ends a line, not only `\n`
     let trailingNewline = !this.intro || /[\n\r\u2028\u2029]$/.test(this.intro)
 
@@ -546,6 +567,9 @@ export class Bundle {
           }
         }
 
+        if (isSharedSource(this.sources, i))
+          source.content = source.content.clone()
+
         if (source.content.trimStartAborted(charType)) {
           break
         }
@@ -563,6 +587,9 @@ export class Bundle {
 
     for (let i = this.sources.length - 1; i >= 0; i -= 1) {
       const source = this.sources[i]
+
+      if (isSharedSource(this.sources, i))
+        source.content = source.content.clone()
 
       if (source.content.trimEndAborted(charType)) {
         return this
