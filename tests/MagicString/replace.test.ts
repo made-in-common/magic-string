@@ -343,6 +343,29 @@ describe('magicString', () => {
       assert.strictEqual(new MagicString('abc').replace('', 'X').toString(), 'Xabc')
     })
 
+    it('keeps content inserted next to the match', () => {
+      for (const search of ['foo', /foo/, /foo/g]) {
+        const create = () => new MagicString('(foo)')
+        assert.strictEqual(create().appendRight(1, 'a.').replace(search, 'bar').toString(), '(a.bar)')
+        assert.strictEqual(create().prependRight(1, 'a.').replace(search, 'bar').toString(), '(a.bar)')
+        assert.strictEqual(create().appendLeft(4, '.b').replace(search, 'bar').toString(), '(bar.b)')
+        assert.strictEqual(create().prependLeft(4, '.b').replace(search, 'bar').toString(), '(bar.b)')
+        // with an `offset`, and with an insert inside the match, which goes with it
+        assert.strictEqual(new MagicString('(foo)', { offset: 1 })
+          .appendRight(0, 'a.')
+          .appendLeft(1, '-')
+          .appendRight(2, '-')
+          .appendLeft(3, '.b')
+          .replace(search, 'bar')
+          .toString(), '(a.bar.b)')
+      }
+    })
+
+    it('keeps what an earlier replace inserted at a zero-length match', () => {
+      assert.strictEqual(new MagicString('foo').replace(/^/, '> ').replace('foo', 'bar').toString(), '> bar')
+      assert.strictEqual(new MagicString('foo').replace(/$/, ';').replace('foo', 'bar').toString(), 'bar;')
+    })
+
     it('should terminate on a global regexp that matches the empty string', () => {
       assert.strictEqual(new MagicString('bab').replace(/a*/g, 'X').toString(), 'XbXXbX')
       assert.strictEqual(new MagicString('a b').replace(/\s*/g, '_').toString(), '_a__b_')
