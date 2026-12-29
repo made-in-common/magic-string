@@ -71,6 +71,17 @@ describe('magicString', () => {
       )
     })
 
+    it('keeps content inserted next to the matches', () => {
+      const original = 'foo\nbaz\nfoo'
+      for (const search of ['foo', /foo/g]) {
+        assert.strictEqual(
+          new MagicString(original).replaceAll(/^/gm, '> ').replaceAll(search, 'bar').toString(),
+          original.replaceAll(/^/gm, '> ').replaceAll(search, 'bar'),
+        )
+        assert.strictEqual(new MagicString('foofoo').appendLeft(3, 'a').appendRight(3, 'b').replaceAll(search, 'bar').toString(), 'barabbar')
+      }
+    })
+
     it('should insert at every zero-length match', () => {
       assert.strictEqual(
         new MagicString('a\nb\nc').replaceAll(/^/gm, '// ').toString(),

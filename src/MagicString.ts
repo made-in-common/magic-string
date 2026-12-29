@@ -1664,6 +1664,25 @@ export class MagicString {
     return null
   }
 
+  /**
+   * Replaces the characters of a match, `start` and `end` not adjusted by `offset`.
+   * Like `remove`, it keeps the inserts at its edges, which are not part of the match,
+   * and drops the ones inside it.
+   *
+   * @internal
+   */
+  _replaceMatch(start: number, end: number, content: string): void {
+    this._update(start - this.offset, end - this.offset, content, false, false)
+
+    const chunkIndex = this.chunkIndex!
+    let chunk = chunkIndex.getByStart(start)! // _update() split the string at `start`
+    while (chunk.end < end) {
+      chunk.outro = ''
+      chunk = chunkIndex.getByStart(chunk.end)!
+      chunk.intro = ''
+    }
+  }
+
   /** @internal */
   _replaceRegexp(searchValue: RegExp, replacement: string | ReplacementFunction): this {
     const original = this.original
@@ -1745,7 +1764,7 @@ export class MagicString {
         this.appendRight(match.index - this.offset, nextReplacement)
       }
       else {
-        this._update(match.index - this.offset, match.index + matched.length - this.offset, nextReplacement, false, true)
+        this._replaceMatch(match.index, match.index + matched.length, nextReplacement)
       }
       return -1
     }
@@ -1833,7 +1852,7 @@ export class MagicString {
           this.appendRight(index - this.offset, replacement)
         }
         else {
-          this.overwrite(index - this.offset, index + string.length - this.offset, replacement)
+          this._replaceMatch(index, index + string.length, replacement)
         }
       }
       break
@@ -1896,7 +1915,7 @@ export class MagicString {
           ? toReplacementString(replacement(previous, index, original))
           : expandReplacement(replacement, previous, index, original, [], undefined)
       if (previous !== _replacement)
-        this.overwrite(index - this.offset, index + stringLength - this.offset, _replacement)
+        this._replaceMatch(index, index + stringLength, _replacement)
 
       index = original.indexOf(string, index + stringLength)
     }
