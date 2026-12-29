@@ -251,6 +251,7 @@ The differences from [`String.replace`](<(https://developer.mozilla.org/en-US/do
 - It mutates the magic string state (use `.clone()` to be immutable)
 - A zero-length match spans no characters, so there is nothing to overwrite - the
   substitution is inserted at the matched position, as if by `s.appendRight(index, substitution)`
+- Content appended or prepended next to a match is kept, content inside it is replaced along with it
 
 ### s.replaceAll( regexpOrString, substitution )
 
