@@ -455,10 +455,10 @@ export class Bundle {
 
     this.sources.forEach((source, i) => {
       // `trailingNewline` tracks whether the output so far ends a line. A
-      // separator is output too: one ending in a line terminator starts a
-      // line, and one with other visible text continues it
+      // separator starts a line if only whitespace follows its last line
+      // break. Visible text on earlier lines does not affect this source.
       if (i > 0) {
-        if (/[\n\r\u2028\u2029]$/.test(source.separator))
+        if (/[\n\r\u2028\u2029][^\S\n\r\u2028\u2029]*$/.test(source.separator))
           trailingNewline = true
         else if (/\S/.test(source.separator))
           trailingNewline = false
