@@ -3,6 +3,10 @@ export const LINE_BREAK_CHAR_TYPE = '[\\r\\n\\u2028\\u2029]'
 
 const LINE_BREAKS = '\r\n\u2028\u2029'
 
+function trimEndWhitespace(str: string): string {
+  return str.trimEnd()
+}
+
 function trimEndLineBreaks(str: string): string {
   let end = str.length
   while (end > 0 && LINE_BREAKS.includes(str[end - 1]))
@@ -20,8 +24,8 @@ function trimEndLineBreaks(str: string): string {
  */
 export function createTrimEnd(charType?: string): (str: string) => string {
   // `\s` and `trimEnd` match the same characters: WhiteSpace and LineTerminator
-  if (!charType)
-    return str => str.trimEnd()
+  if (!charType || charType === '\\s')
+    return trimEndWhitespace
 
   if (charType === LINE_BREAK_CHAR_TYPE)
     return trimEndLineBreaks

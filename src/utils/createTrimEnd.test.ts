@@ -4,6 +4,7 @@ import { createTrimEnd, LINE_BREAK_CHAR_TYPE } from './createTrimEnd.ts'
 describe('createTrimEnd', () => {
   it.each([
     ['whitespace', undefined, '\\s'],
+    ['explicit \\s', '\\s', '\\s'],
     ['line breaks', LINE_BREAK_CHAR_TYPE, LINE_BREAK_CHAR_TYPE],
   ])('trims the same characters as the regexp for %s', (_, charType, pattern) => {
     const trimEnd = createTrimEnd(charType)
@@ -21,5 +22,10 @@ describe('createTrimEnd', () => {
     assert.equal(createTrimEnd()(' \n\t'), '')
     assert.equal(createTrimEnd(LINE_BREAK_CHAR_TYPE)('\r\n\u2028\u2029'), '')
     assert.equal(createTrimEnd('ab')('abab'), '')
+  })
+
+  it('stays linear for explicit \\s', () => {
+    const run = ' '.repeat(100_000)
+    assert.equal(createTrimEnd('\\s')(`a${run}b `), `a${run}b`)
   })
 })
