@@ -52,3 +52,9 @@ describe('getRelativePath', () => {
     assert.equal(getRelativePath('C:/x/out.js', 'c:'), '../../c:')
   })
 })
+
+it('keeps a rooted target absolute when the file path is relative', () => {
+  assert.equal(getRelativePath('dist/out.js', '/src/in.js'), '/src/in.js')
+  assert.equal(getRelativePath('out.js', '/src/in.js'), '/src/in.js')
+  assert.equal(getRelativePath('dist/out.js', '\\\\server\\share\\in.js'), '//server/share/in.js')
+})

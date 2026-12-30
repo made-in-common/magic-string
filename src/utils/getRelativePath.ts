@@ -9,6 +9,11 @@ export function getRelativePath(from: string, to: string): string {
 
   fromParts.pop() // get dirname
 
+  // No relative path leads from a relative directory to a rooted target
+  // without knowing where that directory is, so the target stays absolute
+  if (fromParts.length && toParts.length > 1 && toParts[0] === '' && fromParts[0] !== '')
+    return toParts.join('/')
+
   // Windows drive letters are case-insensitive (`c:` and `C:` are the same
   // drive), and no relative path leads from one drive to another, so a target
   // on another drive stays absolute, as with `path.win32.relative`
