@@ -4,8 +4,8 @@ export function getRelativePath(from: string, to: string): string {
   if (/^(?:https?|file):\/\//i.test(to))
     return to
 
-  const fromParts = from.split(/[/\\]/)
-  const toParts = to.split(/[/\\]/)
+  const fromParts = from.split(/[/\\]/).filter(part => part !== '.')
+  const toParts = to.split(/[/\\]/).filter(part => part !== '.')
 
   fromParts.pop() // get dirname
 

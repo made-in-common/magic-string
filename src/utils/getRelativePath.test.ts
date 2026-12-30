@@ -1,7 +1,29 @@
 import { assert, describe, it } from 'vitest'
+import { Bundle, MagicString } from '../index.ts'
 import { getRelativePath } from './getRelativePath.ts'
 
 describe('getRelativePath', () => {
+  it('ignores current-directory segments in source map paths', () => {
+    for (const [file, source] of [
+      ['./dist/out.js', 'src/in.js'],
+      ['dist/./out.js', './src/in.js'],
+      ['./dist/out.js', './src/./in.js'],
+      ['C:\\project\\.\\dist\\out.js', 'C:\\project\\src\\in.js'],
+    ]) {
+      assert.equal(getRelativePath(file, source), '../src/in.js')
+      const s = new MagicString('run();', { filename: source })
+      const bundle = new Bundle().addSource(s)
+      for (const map of [
+        s.generateMap({ file, source }),
+        s.generateDecodedMap({ file, source }),
+        bundle.generateMap({ file }),
+        bundle.generateDecodedMap({ file }),
+      ]) {
+        assert.deepEqual(map.sources, ['../src/in.js'])
+      }
+    }
+  })
+
   it('preserves absolute HTTP and HTTPS URLs', () => {
     for (const source of ['http://example.com/a.js', 'HTTPS://example.com/b.js?v=1#source']) {
       assert.equal(getRelativePath('dist/out.js', source), source)
