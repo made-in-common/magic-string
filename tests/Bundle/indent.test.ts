@@ -213,6 +213,25 @@ describe('bundle', () => {
       assert.equal(c.indent('>').toString(), '>a;\n>b')
     })
 
+    it.each([
+      '\n  ',
+      ';\r\n  ',
+      ';\u2028  ',
+      '\u2029  ',
+    ])('indents after a line break and spaces in separator %j', (separator) => {
+      const b = new Bundle({ separator })
+      b.addSource(new MagicString('a'))
+      b.addSource(new MagicString('b\nc'))
+      assert.equal(b.indent('  ').toString(), `  a${separator}  b\n  c`)
+    })
+
+    it('keeps a source inline when the last separator line contains text', () => {
+      const b = new Bundle({ separator: '\nconst ' })
+      b.addSource(new MagicString('a'))
+      b.addSource(new MagicString('b = 1'))
+      assert.equal(b.indent('  ').toString(), '  a\nconst b = 1')
+    })
+
     it('does not indent a source after a separator that continues the line', () => {
       const b = new Bundle({ separator: '' })
       b.addSource(new MagicString('a\n'))
