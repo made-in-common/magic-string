@@ -271,7 +271,7 @@ export class Bundle {
           : (ranges as ExclusionRange[])
         list.forEach(([start, end]) => {
           // clamped for the same reason
-          exclusions.push([start + offset, Math.min(end, magicString.original.length) + offset])
+          exclusions.push([Math.max(start, 0) + offset, Math.min(end, magicString.original.length) + offset])
         })
       }
       const names = magicString.storedNames

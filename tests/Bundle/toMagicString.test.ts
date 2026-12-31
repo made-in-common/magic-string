@@ -210,19 +210,24 @@ describe('bundle', () => {
       }
     })
 
-    it('ends an indent exclusion range with its source', () => {
-      const content = new MagicString('ab')
-      const flat = new Bundle()
-        .addSource({
-          content,
-          indentExclusionRanges: [0, 9],
-        })
-        .addSource(new MagicString('cd'))
-        .toMagicString()
+    it('keeps indent exclusion ranges inside of their source', () => {
+      const indentFlattened = (first?: ExclusionRange, second?: ExclusionRange) => {
+        const flat = new Bundle()
+          .addSource({
+            content: new MagicString('ab'),
+            indentExclusionRanges: first,
+          })
+          .addSource({
+            content: new MagicString('cd'),
+            indentExclusionRanges: second,
+          })
+          .toMagicString()
+        return new Bundle().addSource(flat).indent('\t').toString()
+      }
 
-      // 9 is past the end of 'ab' but would cover 'cd' once flattened
-      const b = new Bundle().addSource(flat).indent('\t')
-      assert.strictEqual(b.toString(), 'ab\n\tcd')
+      // these would cover the other source as well once flattened
+      assert.strictEqual(indentFlattened([0, 9]), 'ab\n\tcd')
+      assert.strictEqual(indentFlattened(undefined, [-9, 2]), '\tab\ncd')
     })
 
     it('flattens sources that have moved chunks', () => {
