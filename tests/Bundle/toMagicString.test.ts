@@ -1,4 +1,5 @@
 import type { RawSourceMap } from 'source-map-js'
+import type { ExclusionRange } from '../../src/index.ts'
 import { SourceMapConsumer } from 'source-map-js'
 import { assert, describe, it } from 'vitest'
 import { Bundle, MagicString } from '../../src/index.ts'
@@ -178,6 +179,55 @@ describe('bundle', () => {
 
       // 3 is past the end of 'ab' but would land on 'd' once offset into the bundle
       assert.deepEqual(flatten(3), flatten())
+    })
+
+    it('carries indent exclusion ranges into the flattened string', () => {
+      // 4 to 7 is the template literal
+      const range: ExclusionRange = [4, 7]
+      const options = [
+        { indentExclusionRanges: range },
+        {
+          indentExclusionRanges: [range],
+        },
+      ]
+      const code = 'b = `\n`\nc'
+      const contents = [
+        ...options.map(option => ({
+          content: new MagicString(code),
+          ...option,
+        })),
+        ...options.map(option => new MagicString(code, option)),
+      ]
+
+      for (const content of contents) {
+        const flat = new Bundle()
+          .addSource(new MagicString('let a'))
+          .addSource(content)
+          .addSource(new MagicString('\nd'))
+          .toMagicString()
+        const b = new Bundle().addSource(flat).indent('\t')
+        assert.strictEqual(b.toString(), '\tlet a\n\tb = `\n`\n\tc\n\n\td')
+      }
+    })
+
+    it('keeps indent exclusion ranges inside of their source', () => {
+      const indentFlattened = (first?: ExclusionRange, second?: ExclusionRange) => {
+        const flat = new Bundle()
+          .addSource({
+            content: new MagicString('ab'),
+            indentExclusionRanges: first,
+          })
+          .addSource({
+            content: new MagicString('cd'),
+            indentExclusionRanges: second,
+          })
+          .toMagicString()
+        return new Bundle().addSource(flat).indent('\t').toString()
+      }
+
+      // these would cover the other source as well once flattened
+      assert.strictEqual(indentFlattened([0, 9]), 'ab\n\tcd')
+      assert.strictEqual(indentFlattened(undefined, [-9, 2]), '\tab\ncd')
     })
 
     it('flattens sources that have moved chunks', () => {

@@ -203,6 +203,7 @@ export class Bundle {
     let last: Chunk | null = null
     let hasMovedChunks = false
     let hasEdited = false
+    const exclusions: ExclusionRange[] = []
 
     for (const [i, source] of this.sources.entries()) {
       const magicString = source.content
@@ -263,6 +264,16 @@ export class Bundle {
             combined.addSourcemapLocation(index + offset)
         })
       }
+      const ranges = source.indentExclusionRanges
+      if (ranges) {
+        const list = typeof ranges[0] === 'number'
+          ? [ranges as ExclusionRange]
+          : (ranges as ExclusionRange[])
+        list.forEach(([start, end]) => {
+          // clamped for the same reason
+          exclusions.push([Math.max(start, 0) + offset, Math.min(end, magicString.original.length) + offset])
+        })
+      }
       const names = magicString.storedNames
       if (names !== null && names.size > 0) {
         const combinedNames = (combined.storedNames ??= new Set())
@@ -291,6 +302,8 @@ export class Bundle {
     combined.chunkIndex = ChunkIndex.fromChunks(first, combinedOriginal.length, !hasMovedChunks)
     combined.hasMovedChunks = hasMovedChunks
     combined._hasEdited = hasEdited
+    if (exclusions.length > 0)
+      combined.indentExclusionRanges = exclusions
 
     return combined
   }
