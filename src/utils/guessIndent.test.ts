@@ -32,6 +32,13 @@ describe('guessIndent', () => {
     assert.equal(guessIndent('    foo\r\n  bar\r\n'), '  ')
   })
 
+  it('ignores whitespace-only lines', () => {
+    assert.equal(guessIndent('foo\n    bar\n  \n    baz'), '    ')
+    assert.equal(guessIndent('foo\n  bar\n\t\n'), '  ')
+    assert.equal(guessIndent('foo\n\tbar\n  \n\tbaz'), '\t')
+    assert.equal(guessIndent('  \n\t\n'), null)
+  })
+
   it('counts line starts after a lone carriage return or line separator', () => {
     assert.equal(guessIndent('foo\r  bar\r    baz'), '  ')
     assert.equal(guessIndent('foo\u2028\tbar\u2029\tbaz'), '\t')
