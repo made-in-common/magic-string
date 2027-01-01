@@ -15,15 +15,29 @@ export function guessIndent(code: string): string | null {
   let start = 0
   while (true) {
     const char = code.charCodeAt(start)
-    if (char === 9 /* \t */) {
-      tabbed++
-    }
-    else if (char === 32 /* space */ && code.charCodeAt(start + 1) === 32) {
-      spaced++
-      let end = start + 2
-      while (code.charCodeAt(end) === 32) end++
-      if (end - start < min)
-        min = end - start
+    if (char === 9 /* \t */ || (char === 32 /* space */ && code.charCodeAt(start + 1) === 32)) {
+      // a whitespace-only line says nothing about the indent, so trailing
+      // whitespace on blank lines must not shrink or flip the guess
+      let spacesEnd = start
+      while (code.charCodeAt(spacesEnd) === 32) spacesEnd++
+      let end = spacesEnd
+      while (code.charCodeAt(end) === 9 || code.charCodeAt(end) === 32) end++
+      const nextChar = code.charCodeAt(end)
+      const isBlank = Number.isNaN(nextChar)
+        || nextChar === 10 /* \n */
+        || nextChar === 13 /* \r */
+        || nextChar === 0x2028
+        || nextChar === 0x2029
+      if (!isBlank) {
+        if (char === 9) {
+          tabbed++
+        }
+        else {
+          spaced++
+          if (spacesEnd - start < min)
+            min = spacesEnd - start
+        }
+      }
     }
 
     let next: number
