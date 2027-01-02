@@ -1591,7 +1591,7 @@ export class MagicString {
    * @internal
    */
   _findBlockingChunk(start: number, end: number): Chunk | null {
-    if (!this._hasEdited)
+    if (!this._hasEdited && !this.hasMovedChunks)
       return null
     const chunkIndex = this.chunkIndex!
     // An overwrite spanning several chunks stores its replacement on the first
@@ -1648,7 +1648,12 @@ export class MagicString {
       ) {
         return chunk
       }
-      chunk = chunkIndex.getByStart(chunk.end)
+      const following = chunkIndex.getByStart(chunk.end)
+      // content moved in or out between these chunks: the range is no longer
+      // contiguous in the output, so overwriting it would throw
+      if (chunk.end < end && chunk.next !== following)
+        return chunk
+      chunk = following
     }
     // A match can also end inside a multi-chunk overwrite - strictly inside an
     // emptied tail chunk or on the boundary before one (including an empty
@@ -1726,6 +1731,16 @@ export class MagicString {
         let resume = blocking.start > match.index && blocking.contentLength !== 0
           ? blocking.start
           : blocking.end
+        // A move that splits the match leaves the text before the split in place,
+        // so a shorter match can still start there - unless the retry would
+        // start inside an edited or removed blocker
+        if (
+          blocking.end < match.index + matched.length
+          && (blocking.start > match.index || (!blocking.edited && blocking.contentLength !== 0))
+          && blocking.next !== this.chunkIndex!.getByStart(blocking.end)
+        ) {
+          resume = match.index + 1
+        }
         // A sticky regexp only matches where the previous match ended
         if (searchValue.sticky)
           resume = match.index + Math.max(matched.length, 1)
@@ -1775,9 +1790,23 @@ export class MagicString {
         }
       }
       else {
-        for (const match of original.matchAll(searchValue)) {
-          replaceMatch(match)
+        // A custom `Symbol.matchAll` cannot be repositioned mid-iteration, so a
+        // blocked match asks it again, starting from the index to retry at
+        let from = 0
+        while (from !== -1) {
+          searchValue.lastIndex = from
+          let retry = -1
+          for (const match of original.matchAll(searchValue)) {
+            // a custom hook may ignore `lastIndex` and repeat earlier matches
+            if (match.index! < from)
+              continue
+            retry = replaceMatch(match)
+            if (retry !== -1)
+              break
+          }
+          from = retry
         }
+        searchValue.lastIndex = 0
       }
     }
     else {

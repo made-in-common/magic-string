@@ -580,3 +580,71 @@ describe('magicString', () => {
     })
   })
 })
+
+describe('replace after move', () => {
+  it('skips a match that a move has split apart', () => {
+    for (const search of ['abcd', /abcd/g]) {
+      const s = new MagicString('abcd').move(2, 4, 0)
+      s.replace(search, 'X')
+      assert.equal(s.toString(), 'cdab')
+    }
+  })
+
+  it('still finds later matches that a move left intact', () => {
+    const regex = new MagicString('abcd').move(2, 4, 0)
+    regex.replace(/abc|b/g, 'X')
+    assert.equal(regex.toString(), 'cdaX')
+
+    const string = new MagicString('aaab').move(2, 3, 0)
+    string.replaceAll('ab', 'X')
+    assert.equal(string.toString(), 'aaab')
+  })
+
+  it('still finds a shorter match when a move splits one that covers an edit', () => {
+    const s = new MagicString('abcdef').overwrite(2, 4, 'ZZ').move(4, 6, 0)
+
+    assert.equal(s.replace(/abcdef|b/g, 'X').toString(), 'efaXZZ')
+  })
+
+  it('finds the shorter match through a custom Symbol.matchAll', () => {
+    const regex = /abc|b/g
+    regex[Symbol.matchAll] = text => RegExp.prototype[Symbol.matchAll].call(regex, text)
+
+    for (const method of ['replace', 'replaceAll'] as const) {
+      const s = new MagicString('abcd').move(2, 4, 0)
+      assert.equal(s[method](regex, 'X').toString(), 'cdaX')
+      assert.equal(regex.lastIndex, 0)
+    }
+  })
+
+  it('stops when a custom Symbol.matchAll ignores lastIndex', () => {
+    const regex = /abc|b/g
+    regex[Symbol.matchAll] = text => RegExp.prototype[Symbol.matchAll].call(/abc|b/g, text)
+
+    assert.equal(new MagicString('abcd').move(2, 4, 0).replace(regex, 'X').toString(), 'cdab')
+  })
+
+  it('does not rescan inside removed or edited text split by a move', () => {
+    const n = 1000
+    const original = `${'a'.repeat(n)}b`
+    const exec = vi.spyOn(RegExp.prototype, 'exec')
+    try {
+      assert.strictEqual(
+        new MagicString(original).remove(0, n).move(n, n + 1, 0).replace(/a+b/g, 'X').toString(),
+        'b',
+      )
+      assert.strictEqual(
+        new MagicString(original).overwrite(0, n, 'Z').move(n, n + 1, 0).replace(/a+b/g, 'X').toString(),
+        'bZ',
+      )
+      assert.strictEqual(
+        new MagicString(`x${original}`).overwrite(0, n + 1, 'Z').move(n + 1, n + 2, 0).replace(/a+b|b/g, 'X').toString(),
+        'XZ',
+      )
+      assert.ok(exec.mock.calls.length < 10, `expected a handful of exec calls, got ${exec.mock.calls.length}`)
+    }
+    finally {
+      exec.mockRestore()
+    }
+  })
+})
